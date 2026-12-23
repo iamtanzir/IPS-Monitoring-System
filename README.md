@@ -2,7 +2,18 @@
 
 Welcome to the commercial-grade repository for the **Smart IoT Hybrid Inverter, Solar Panel, and IPS Monitoring System**. This project is a complete hardware-software ecosystem designed to bring remote cloud-telemetry, intelligent auto-cut protections, and seamless Bluetooth/Wi-Fi provisioning to traditional hybrid inverters and UPS/IPS units.
 
-This repository contains both the **Android Jetpack Compose Companion App** source code and the **Production-Grade ESP32 Arduino Firmware**, along with comprehensive hardware wiring, sensor calibration, and deployment instructions to prepare your product for commercial sale.
+This repository contains the **Android Jetpack Compose companion app**, the **ESP32-C6 Arduino firmware**, and a **zero-install web dashboard**, along with hardware wiring, sensor calibration and deployment instructions.
+
+## Repository layout
+
+| Path | What it is |
+| :--- | :--- |
+| `app/` | Android companion app (Jetpack Compose, Kotlin) |
+| `firmware/smart_inverter_c6/` | ESP32-C6 gateway firmware: RS485 Modbus, sensors, protections, MQTT, local JSON API |
+| `dashboard/` | Install-free web dashboard (vanilla HTML/CSS/JS, Bangla + English) |
+| `AGENTS.md` | Canonical hardware: ESP32-C6 DevKit-C N16R8 pinout |
+| `HARDWARE_GUIDE.md`, `TECHNICIAN_GUIDE_BN.md` | Wiring and field guides |
+
 
 ---
 
@@ -47,7 +58,7 @@ To build a reliable product that meets industrial standards and stands up to rea
 
 | Component | Recommended Part / Model | Operating Specs | Purpose |
 | :--- | :--- | :--- | :--- |
-| **Microcontroller** | ESP32 DEVKIT V1 (30-Pin) | 3.3V Logic, Dual-Core Tensilica | Wi-Fi, BLE, ADC, and protection logic |
+| **Microcontroller** | ESP32-C6 DevKit-C N16R8 | 3.3V logic, 160 MHz RISC-V, Wi-Fi 6 + BLE 5 | Wi-Fi, BLE, ADC, and protection logic |
 | **DC Voltage Sensor** | Custom Metal-Film Resistor Network | 100kΩ and 10kΩ (1% Precision) | Low-noise divider to read 0-50V Solar and 0-20V Battery |
 | **DC Current Sensor** | ACS712-30B or ACS758-50B | Hall Effect, Bidirectional | Reads charge/discharge battery current |
 | **AC Voltage Sensor** | ZMPT101B Active Module | 220V AC Sensing | Measures inverter output voltage and AC health |
@@ -62,21 +73,24 @@ To build a reliable product that meets industrial standards and stands up to rea
 Connect the sensors, indicators, and actuators to the ESP32 DEVKIT board according to the map below:
 
 ```
-                  +-----------------------------------+
-                  |           ESP32 DEVKIT            |
-                  +-----------------------------------+
-                  | VIN (5V Input) <---- LM2596 OUT+  |
-                  | GND            <---- LM2596 OUT-  |
-                  |                                   |
-                  | GPIO34 (ADC1)  <---- Solar Divider|
-                  | GPIO35 (ADC1)  <---- Battery Div. |
-                  | GPIO32 (ADC1)  <---- ACS712 OUT   |
-                  | GPIO4  (OneWire)<--- DS18B20 DATA |
-                  |                                   |
-                  | GPIO25 (Output)<---- Relay IN     |
-                  | GPIO18 (Output)<---- Green LED    |
-                  | GPIO19 (Output)<---- Red LED      |
-                  +-----------------------------------+
+                ESP32-C6 DevKit-C N16R8
+                +-----------------------------------+
+                | VIN (5V Input) <---- LM2596 OUT+   |
+                | GND            <---- LM2596 OUT-   |
+                |                                   |
+                | GPIO 1  (ADC1) <---- ACS712 OUT   |
+                |                     (1k/2k divider|
+                |                      to 3.3V max) |
+                | GPIO 2  (ADC1) <---- DC Divider    |
+                | GPIO 18 (1-Wire)<--- DS18B20 DATA  |
+                | GPIO 6  (SDA)  <---- LCD + BH1750  |
+                | GPIO 7  (SCL)  <---- LCD + BH1750  |
+                |                                   |
+                | GPIO 12 (RX)   <---- RS485 RO      |
+                | GPIO 13 (TX)   ----> RS485 DI      |
+                | GPIO 4  (Out)  ----> RS485 DE/RE   |
+                | GPIO 5  (Out)  ----> Relay IN      |
+                +-----------------------------------+
 ```
 
 ### Pro-Tips for Wiring Layout:
@@ -86,6 +100,8 @@ Connect the sensors, indicators, and actuators to the ESP32 DEVKIT board accordi
 ---
 
 ## 4. ESP32 Arduino Firmware (Production Ready)
+
+> **Legacy reference:** the sketch below targets the classic ESP32 DevKit V1. The maintained firmware for the ESP32-C6 (RS485 inverter polling, local JSON API, MQTT, protections) lives in `firmware/smart_inverter_c6/` with its own README.
 
 Flash this robust, non-blocking firmware onto the ESP32. Ensure you have installed the following libraries via the Arduino Library Manager:
 *   `PubSubClient` (by Nick O'Leary)
